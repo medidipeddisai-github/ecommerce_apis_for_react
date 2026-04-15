@@ -12,11 +12,14 @@ const PORT = process.env.PORT || 5000;
       console.log("Database synced successfully.");
     }
 
-    app.listen(PORT, () => {
-      console.log(`Server running on http://localhost:${PORT}`);
+    // Change: Use 0.0.0.0 to ensure Render binds correctly to the network interface
+    app.listen(PORT, '0.0.0.0', () => {
+      console.log(`Server is live on port ${PORT}`);
     });
   } catch (err) {
     console.error("Database Connection Failed:", err);
+    // Don't kill the process immediately in development, 
+    // but in production (Render) this helps trigger a restart.
     process.exit(1);
   }
 })();
