@@ -1,5 +1,6 @@
 const app = require("./app");
-const sequelize = require("./config/database");
+// CHANGE: Import from ./models, not ./config/database
+const { sequelize } = require("./models"); 
 const PORT = process.env.PORT || 5000;
 
 (async () => {
@@ -8,18 +9,25 @@ const PORT = process.env.PORT || 5000;
     console.log("MySQL Connected Successfully!");
 
     if (process.env.DB_SYNC === "true") {
-      await sequelize.sync({ alter: true });
-      console.log("Database synced successfully.");
+      try {
+        // This temporary fix helps bypass the Foreign Key order issue
+        await sequelize.query('SET FOREIGN_KEY_CHECKS = 0');
+        
+        // Syncing from the models/index.js ensures all relationships are known
+        await sequelize.sync({ alter: true });
+        
+        await sequelize.query('SET FOREIGN_KEY_CHECKS = 1');
+        console.log("Database synced successfully.");
+      } catch (syncErr) {
+        console.error("Sync Error:", syncErr);
+      }
     }
 
-    // Change: Use 0.0.0.0 to ensure Render binds correctly to the network interface
     app.listen(PORT, '0.0.0.0', () => {
       console.log(`Server is live on port ${PORT}`);
     });
   } catch (err) {
     console.error("Database Connection Failed:", err);
-    // Don't kill the process immediately in development, 
-    // but in production (Render) this helps trigger a restart.
     process.exit(1);
   }
 })();
